@@ -41,7 +41,8 @@ public class PersonalRescate extends Persona {
         java.util.List<Persona> candidatos = new java.util.ArrayList<>();
         for (Persona q : todas) {
             if (q.activa() && !q.asistida && (q.tipo == TipoPersona.NINO || q.tipo == TipoPersona.MOVILIDAD
-                    || adultosVulnerables && q.tipo == TipoPersona.ADULTO && (q.confundida() || q.salud == EstadoSalud.HERIDO || q.salud == EstadoSalud.INCAPACITADO)))
+                    || q.tipo == TipoPersona.ADULTO && (q.salud == EstadoSalud.INCAPACITADO
+                            || adultosVulnerables && (q.confundida() || q.salud == EstadoSalud.HERIDO))))
                 candidatos.add(q);
         }
         candidatos.sort(java.util.Comparator.comparing((Persona q) -> q.salud != EstadoSalud.INCAPACITADO)

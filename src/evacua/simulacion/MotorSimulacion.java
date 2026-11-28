@@ -382,7 +382,8 @@ public class MotorSimulacion {
             if (r instanceof PersonalRescate && !equipos.containsKey(r)) asignarRuta(r);
         for (Persona paciente : mapa.personas) {
             if (!paciente.activa() || paciente.asistida || !mapa.caminable(paciente.f, paciente.c, params.desastre == TipoDesastre.TERREMOTO || alertaIndividual())) continue;
-            if (!alertaIndividual() && paciente.tipo != TipoPersona.NINO && paciente.tipo != TipoPersona.MOVILIDAD) continue;
+            if (!alertaIndividual() && paciente.tipo != TipoPersona.NINO && paciente.tipo != TipoPersona.MOVILIDAD
+                    && !(paciente.tipo == TipoPersona.ADULTO && paciente.salud == EstadoSalud.INCAPACITADO)) continue;
             int necesarios = paciente.tipo == TipoPersona.MOVILIDAD ? 2 : 1;
             int destino = paciente.f * mapa.cols + paciente.c;
             Nodo nodo = mapa.n[paciente.f][paciente.c];
