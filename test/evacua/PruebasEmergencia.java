@@ -204,9 +204,32 @@ public class PruebasEmergencia {
         }
     }
 
+    static void cruzarBloqueos() {
+        for (boolean astar : new boolean[]{false, true}) {
+            for (char casilla : new char[]{'P', 'H', 'D', 'E'}) {
+                MotorSimulacion m = iniciar("S" + casilla + "PH\n#PERSONAS\n0 0 RESCATE SANO\n0 3 NINO INCAPACITADO", TipoDesastre.TERREMOTO);
+                m.params.astar = astar;
+                m.mapa.bloquear(0, 1, true);
+                Persona rescatista = m.mapa.personas.get(0), paciente = m.mapa.personas.get(1);
+                rescatista.confusion = 0;
+                exigir(m.evaluarRuta(rescatista, java.util.Collections.singletonList(new int[]{0, 3}), astar).ruta != null,
+                        "El rescatista necesita una ruta por " + casilla + " bloqueada");
+                exigir(m.evaluarRuta(paciente, m.mapa.salidas(), astar).ruta == null, "El residente solo no puede cruzar");
+                pasoTranquilo(m);
+                exigir(rescatista.c == 1 && m.mapa.n[0][1].bloqueado, "Cruza al acudir al rescate");
+                boolean cruzoConPaciente = false;
+                for (int t = 0; t < 10 && !paciente.evacuada; t++) {
+                    pasoTranquilo(m);
+                    cruzoConPaciente |= paciente.asistida && paciente.c == 1 && rescatista.c == 1;
+                }
+                exigir(cruzoConPaciente && paciente.evacuada && m.mapa.n[0][1].bloqueado, "Traslado por el nodo bloqueado");
+            }
+        }
+    }
+
     static void reparacionPorEscenario() {
         for (TipoDesastre tipo : new TipoDesastre[]{TipoDesastre.NINGUNO, TipoDesastre.TERREMOTO}) {
-            MotorSimulacion m = iniciar("HPPS\n#PERSONAS\n0 0 RESCATE SANO\n0 2 NINO INCAPACITADO", tipo);
+            MotorSimulacion m = iniciar("HPPS\n#PERSONAS\n0 0 RESCATE SANO\n0 2 ADULTO SANO", tipo);
             m.mapa.bloquear(0, 1, true);
             m.mapa.personas.get(0).confusion = 0;
             pasoTranquilo(m);
@@ -215,6 +238,26 @@ public class PruebasEmergencia {
             exigir(m.mapa.n[0][1].bloqueado == (tipo == TipoDesastre.NINGUNO),
                     "Solo el rescatista en terremoto repara el nodo");
         }
+    }
+
+    static void limitesDelPasoDeRescate() {
+        String plano = "HpPS\n#PERSONAS\n0 0 RESCATE SANO";
+        for (TipoDesastre tipo : TipoDesastre.values()) {
+            MotorSimulacion m = iniciar(plano, tipo);
+            Persona r = m.mapa.personas.get(0);
+            for (boolean astar : new boolean[]{true, false}) {
+                boolean hayRuta = m.evaluarRuta(r, m.mapa.salidas(), astar).ruta != null;
+                exigir(hayRuta == (tipo == TipoDesastre.TERREMOTO), "Paso por bloqueo en " + tipo);
+            }
+        }
+        MotorSimulacion m = iniciar(plano, TipoDesastre.TERREMOTO);
+        Persona r = m.mapa.personas.get(0);
+        m.mapa.n[0][1].ocupacion = m.params.capacidad;
+        exigir(m.evaluarRuta(r, m.mapa.salidas(), true).ruta == null, "Debe esperar cuando el nodo está lleno");
+        m.mapa.n[0][1].ocupacion = 0;
+        m.mapa.conectar(0, 0, 0, 1, 1, 1).bloqueada = true;
+        m.grafo = Grafo.desde(m.mapa);
+        exigir(m.evaluarRuta(r, m.mapa.salidas(), false).ruta == null, "Una conexión cerrada impide el cruce");
     }
 
     static void relevoTerremoto() {
@@ -258,6 +301,8 @@ public class PruebasEmergencia {
         confusionYDerrumbe();
         refugiosYRescate();
         refuerzos();
+        cruzarBloqueos();
+        limitesDelPasoDeRescate();
         reparacionPorEscenario();
         relevoTerremoto();
         configuracion();

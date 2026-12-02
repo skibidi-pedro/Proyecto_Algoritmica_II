@@ -241,8 +241,13 @@ public class MotorSimulacion {
         return new ResultadoRuta();
     }
 
-    private boolean pasoEspecial(Persona p) {
-        return (params.desastre == TipoDesastre.TERREMOTO || alertaIndividual()) && p instanceof PersonalRescate;
+    private Nodo.Paso pasoEspecial(Persona p) {
+        return p instanceof PersonalRescate ? pasoRescatista() : Nodo.Paso.NORMAL;
+    }
+
+    private Nodo.Paso pasoRescatista() {
+        if (params.desastre == TipoDesastre.TERREMOTO) return Nodo.Paso.RESCATE_TERREMOTO;
+        return Nodo.Paso.paraAccesos(alertaIndividual());
     }
 
     private boolean sinEspacio(Persona persona, int id) {
@@ -319,7 +324,7 @@ public class MotorSimulacion {
 
     private boolean repararBloqueo(Persona p) {
         if (params.desastre != TipoDesastre.TERREMOTO || !(p instanceof PersonalRescate)
-                || ((PersonalRescate)p).retirado || equipos.containsKey(p) || p.salud == EstadoSalud.INCAPACITADO) return false;
+                || ((PersonalRescate)p).retirado || p.objetivo != null || equipos.containsKey(p) || p.salud == EstadoSalud.INCAPACITADO) return false;
         for (Grafo.Arista a : grafo.ady[p.f * mapa.cols + p.c]) {
             Nodo n = mapa.n[a.destino / mapa.cols][a.destino % mapa.cols];
             if (a.bloqueada() || !n.bloqueado || n.tipo == TipoNodo.VACIO) continue;
@@ -386,7 +391,7 @@ public class MotorSimulacion {
         for (Persona r : mapa.personas)
             if (r instanceof PersonalRescate && !equipos.containsKey(r)) asignarRuta(r);
         for (Persona paciente : mapa.personas) {
-            if (!paciente.activa() || paciente.asistida || !mapa.caminable(paciente.f, paciente.c, params.desastre == TipoDesastre.TERREMOTO || alertaIndividual())) continue;
+            if (!paciente.activa() || paciente.asistida || !mapa.caminable(paciente.f, paciente.c, pasoRescatista())) continue;
             if (!alertaIndividual() && paciente.tipo != TipoPersona.NINO && paciente.tipo != TipoPersona.MOVILIDAD
                     && !(paciente.tipo == TipoPersona.ADULTO && paciente.salud == EstadoSalud.INCAPACITADO)) continue;
             int necesarios = paciente.tipo == TipoPersona.MOVILIDAD ? 2 : 1;
@@ -412,7 +417,7 @@ public class MotorSimulacion {
                 listos.add((PersonalRescate) candidato);
                 if (listos.size() == necesarios) break;
             }
-            if (listos.size() != necesarios || ocupacionFinal > nodo.capacidadEfectiva(params.capacidad, params.desastre == TipoDesastre.TERREMOTO || alertaIndividual())) continue;
+            if (listos.size() != necesarios || ocupacionFinal > nodo.capacidadEfectiva(params.capacidad, pasoRescatista())) continue;
             EquipoCarga equipo = new EquipoCarga(paciente, listos);
             entradas.forEach((clave, cantidad) -> cruces.merge(clave, cantidad, Integer::sum));
             nodo.ocupacion -= paciente.tipo.ocupacion();

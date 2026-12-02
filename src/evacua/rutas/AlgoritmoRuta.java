@@ -60,6 +60,12 @@ public abstract class AlgoritmoRuta {
     public ResultadoRuta buscar(Edificio e, Grafo g, int sf, int sc, List<int[]> metas,
                                 java.util.function.IntPredicate evitar, java.util.function.BiPredicate<Integer, Integer> sinCupo,
                                 boolean rescate, boolean pasoEspecial, Ambiente ambiente) {
+        return buscar(e, g, sf, sc, metas, evitar, sinCupo, rescate, Nodo.Paso.paraAccesos(pasoEspecial), ambiente);
+    }
+
+    public ResultadoRuta buscar(Edificio e, Grafo g, int sf, int sc, List<int[]> metas,
+                                java.util.function.IntPredicate evitar, java.util.function.BiPredicate<Integer, Integer> sinCupo,
+                                boolean rescate, Nodo.Paso pasoEspecial, Ambiente ambiente) {
         long t0 = System.nanoTime();
         if (!e.caminable(sf, sc, pasoEspecial)) return new ResultadoRuta();
         int C = g.cols, total = g.total();

@@ -48,8 +48,11 @@ public class Edificio {
     }
 
     public boolean caminable(int f, int c, boolean pasoEspecial) {
-        return dentro(f, c) && n[f][c].tipo != TipoNodo.VACIO
-                && (!n[f][c].bloqueado || pasoEspecial && n[f][c].accesoRescate());
+        return caminable(f, c, Nodo.Paso.paraAccesos(pasoEspecial));
+    }
+
+    public boolean caminable(int f, int c, Nodo.Paso paso) {
+        return dentro(f, c) && paso.permite(n[f][c]);
     }
 
     public void rect(TipoNodo t, int f0, int c0, int f1, int c1) {
@@ -61,6 +64,10 @@ public class Edificio {
     public List<int[]> salidas() { return salidas(false); }
 
     public List<int[]> salidas(boolean pasoEspecial) {
+        return salidas(Nodo.Paso.paraAccesos(pasoEspecial));
+    }
+
+    public List<int[]> salidas(Nodo.Paso pasoEspecial) {
         List<int[]> r = new ArrayList<>();
         for (int i = 0; i < filas; i++)
             for (int j = 0; j < cols; j++)
