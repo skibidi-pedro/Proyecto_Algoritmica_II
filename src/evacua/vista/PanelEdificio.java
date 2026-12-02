@@ -75,8 +75,8 @@ public class PanelEdificio extends JPanel {
     @Override public String getToolTipText(MouseEvent e) {
         if (v.motor == null || !muestraGas() && v.motor.params.desastre != evacua.simulacion.TipoDesastre.INCENDIO) return null;
         Edificio m = v.vista();
+        if (!enPlano(e, m)) return null;
         int f = v.pisoActual * m.filasPorPiso + e.getY() / CELL, c = e.getX() / CELL;
-        if (!m.dentro(f,c)) return null;
         Nodo n = m.n[f][c];
         StringBuilder info = new StringBuilder(String.format("<html>%s · Humo %.1f%% · Fuego %s · Extinción %d/2",
                 n.tipo.nombre, n.humo, n.fuegoActivo ? "activo" : "inactivo", n.extincion));
@@ -103,12 +103,15 @@ public class PanelEdificio extends JPanel {
         repaint();
     }
 
+    private boolean enPlano(MouseEvent e, Edificio m) {
+        return e.getX() >= 0 && e.getY() >= 0 && e.getX() / CELL < m.cols && e.getY() / CELL < m.filasPorPiso;
+    }
+
     private void aplicar(MouseEvent e, boolean click) {
         Edificio m = v.vista();
         int piso = Math.min(v.pisoActual, m.pisos - 1);
-        if (e.getY() / CELL >= m.filasPorPiso) return;
+        if (!enPlano(e, m)) return;
         int c = e.getX() / CELL, f = piso * m.filasPorPiso + e.getY() / CELL;
-        if (!m.dentro(f, c)) return;
         Nodo nd = m.n[f][c];
         if (v.seleccionandoOrigen) {
             if (click && nd.tipo != TipoNodo.VACIO && (v.params.desastre != evacua.simulacion.TipoDesastre.FUGA_DE_GAS || !nd.bloqueado) && (v.params.desastre != evacua.simulacion.TipoDesastre.INCENDIO || nd.combustible())) {
@@ -204,7 +207,7 @@ public class PanelEdificio extends JPanel {
                 g.setColor(nd.tipo.color);
                 g.fillRect(x + 2, y + 2, CELL - 3, CELL - 3);
 
-                boolean enVivo = v.motor != null && !v.motor.terminado;
+                boolean enVivo = v.motor != null && !v.motor.finalizado();
                 float calor = intensidadCalor(nd, enVivo, enVivo ? v.motor.params.capacidad : v.params.capacidad, maxV);
                 if (v.verCalor && calor > 0) {
                     float a = Math.min(0.85f, calor);
@@ -266,7 +269,7 @@ public class PanelEdificio extends JPanel {
             }
         }
 
-        if (v.motor != null && !v.motor.terminado) {
+        if (v.motor != null && !v.motor.finalizado()) {
             for (Persona p : m.personas) {
                 if (!p.activa()) continue;
                 g.setColor(p.tipo.color.darker());

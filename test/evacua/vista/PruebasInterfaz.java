@@ -64,6 +64,9 @@ public class PruebasInterfaz {
             } finally {
                 g.dispose();
             }
+            if (v.grid.getToolTipText(new java.awt.event.MouseEvent(v.grid, java.awt.event.MouseEvent.MOUSE_MOVED,
+                    0, 0, 2, v.mapa.filasPorPiso * lado + 1, 0, false)) != null)
+                throw new AssertionError("El margen muestra información de otro piso");
             v.avanzar();
             Nodo foco = v.motor.mapa.n[v.mapa.filasPorPiso + 1][1];
             if (v.motor.tick != 1 || !foco.fuegoActivo || foco.humo <= 0)

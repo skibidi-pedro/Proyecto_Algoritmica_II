@@ -187,7 +187,10 @@ public class VentanaPrincipal extends JFrame {
                 boton("Configurar parametros de simulacion", "Escenario, semilla, capacidad y algoritmo", e -> configurar()),
                 boton("Iniciar emergencia y simular evacuacion", "Parte desde el escenario actual", e -> iniciar()),
                 chkTiempoReal, velocidad,
-                boton("Detener simulacion", "Pausa la animacion (conserva resultados)", e -> timer.stop()),
+                boton("Detener simulacion", "Pausa la animacion (conserva resultados)", e -> {
+                    timer.stop();
+                    actualizarEstado();
+                }),
                 boton("Generar evento aleatorio", "Colapsa un pasillo al azar", e -> eventoManual()),
                 boton("Volver a edicion", "Descarta la simulacion y vuelve al escenario editable", e -> volverAEdicion()),
                 boton("Comparar Dijkstra vs A*", "Compara nodos explorados y tiempo de calculo", e -> compararAlgoritmos())));
@@ -369,8 +372,9 @@ public class VentanaPrincipal extends JFrame {
         } else if (motor == null) {
             estado.setText("Modo edicion  |  Piso " + (pisoActual + 1) + "/" + m.pisos + "  |  Personas: " + m.personas.size() + "  |  Algoritmo: " + (params.astar ? "A*" : "Dijkstra"));
         } else {
-            estado.setText("Simulando  |  Piso " + (pisoActual + 1) + "/" + m.pisos + "  |  t=" + motor.tick + "  |  Evacuadas: " + motor.evacuadas() + "/" + motor.residentes()
-                    + "  |  Algoritmo: " + (params.astar ? "A*" : "Dijkstra") + (motor.params.desastre == evacua.simulacion.TipoDesastre.TERREMOTO
+            String fase = motor.finalizado() ? "Finalizada" : timer.isRunning() ? "Simulando" : "En pausa";
+            estado.setText(fase + "  |  Piso " + (pisoActual + 1) + "/" + m.pisos + "  |  t=" + motor.tick + "  |  Evacuadas: " + motor.evacuadas() + "/" + motor.residentes()
+                    + "  |  Algoritmo: " + (motor.params.astar ? "A*" : "Dijkstra") + (motor.params.desastre == evacua.simulacion.TipoDesastre.TERREMOTO
                             ? "  |  Terremoto " + motor.params.nivel + (motor.emergencia().ticksTemblorRestantes(motor.tick) > 0
                                 ? " activo: " + motor.emergencia().ticksTemblorRestantes(motor.tick) + " ticks restantes" : " finalizado") : "")
                     + (motor.emergencia().restantes(motor.tick) > 0 ? "  |  Refuerzos en " + motor.emergencia().restantes(motor.tick) + " ticks" : "")
