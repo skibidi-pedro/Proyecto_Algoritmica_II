@@ -42,9 +42,9 @@ public class MotorSimulacion {
     private boolean percibeGas(Persona p) {
         return fuga() && !(p instanceof Hazmat) && (p.alertada || params.gas == TipoGas.GAS_NATURAL);
     }
-    private final java.util.Set<Persona> enAviso = new java.util.HashSet<>();
-    private boolean enMision(Persona p) {
-        return conFoco(p) || fuga() && (desastre.fuga.encargado(p) || enAviso.contains(p));
+    private final java.util.Map<Persona, List<int[]>> destinosDeTrabajo = new java.util.HashMap<>();
+    private boolean tienePendiente(Persona p) {
+        return p.objetivo != null || destinosDeTrabajo.containsKey(p);
     }
     private boolean incendio() { return params.desastre == TipoDesastre.INCENDIO; }
     private AlgoritmoRuta.Ambiente ambienteRuta(Persona p) {
@@ -74,9 +74,15 @@ public class MotorSimulacion {
         return (usados == null ? 0 : usados) + necesarios > grafo.arista(a, b).capacidad;
     }
 
+    private double[] ocupacionFallecidos;
+
     private void actualizarOcupacion() {
+        java.util.Arrays.fill(ocupacionFallecidos, 0);
         for (Nodo[] fila : mapa.n) for (Nodo n : fila) n.ocupacion = 0;
-        for (Persona p : mapa.personas) if (!p.fuera()) mapa.n[p.f][p.c].ocupacion += ocupacion(p);
+        for (Persona p : mapa.personas) if (!p.fuera()) {
+            mapa.n[p.f][p.c].ocupacion += ocupacion(p);
+            if (p.tickMuerte >= 0) ocupacionFallecidos[p.f * mapa.cols + p.c] += p.tipo.ocupacion();
+        }
     }
     public int tick;
     public boolean terminado;
@@ -101,12 +107,13 @@ public class MotorSimulacion {
         intervenciones.clear();
         equipos.clear();
         grafo = Grafo.desde(mapa);
+        ocupacionFallecidos = new double[grafo.total()];
         rnd.setSeed(params.semilla);
         desastre = new Desastre(this);
         escenarioInicial = inicial;
         tick = 0;
         terminado = false;
-        enAviso.clear();
+        destinosDeTrabajo.clear();
         resultadoIncendio = resultadoGas = "";
         salidas = new Cola<>();
         for (Persona p : mapa.personas) {
@@ -151,6 +158,7 @@ public class MotorSimulacion {
     public void asignarRuta(Persona p) {
         EquipoCarga equipo = equipos.get(p);
         if (!p.activa() || equipo != null && equipo.lider() != p) return;
+        destinosDeTrabajo.remove(p);
         if (alertaIndividual() && !p.alertada) { p.ruta.clear(); return; }
         registrarBloqueos(p);
         if (p.salud == EstadoSalud.INCAPACITADO && !p.asistida && !p.ayudaFamiliar) {
@@ -158,33 +166,14 @@ public class MotorSimulacion {
             p.ruta.clear();
             return;
         }
-        enAviso.remove(p);
-        if (fuga() && desastre.fuga.encargado(p)) {
-            p.objetivo = null;
-        } else if (p instanceof Bombero && !fuga()) {
-            Bombero b = (Bombero)p;
-            if (b.objetivo != null && (!b.objetivo.activa() || b.objetivo.asistida)) b.objetivo = null;
-            if (b.retirado || b.transportando) { b.objetivo = null; b.foco = -1; }
+        List<int[]> metas = null;
+        if (p instanceof PersonalRescate) {
+            metas = asignarTrabajo((PersonalRescate)p);
+            if (metas != null) destinosDeTrabajo.put(p, metas);
         } else {
-            p.objetivo = p instanceof PersonalRescate
-                    ? ((PersonalRescate)p).elegirObjetivo(mapa.personas, this::rescateAlcanzable, fuga())
-                    : p.elegirObjetivo(mapa.personas);
+            p.objetivo = p.elegirObjetivo(mapa.personas);
         }
-        List<int[]> metas = conFoco(p) ? brigada.posiciones(((Bombero)p).foco) : mapa.salidas(pasoEspecial(p));
-        if (fuga() && p instanceof PersonalRescate) {
-            PersonalRescate r = (PersonalRescate)p;
-            if (desastre.fuga.encargado(r)) metas = desastre.fuga.fuente();
-            else if (!r.retirado && !r.transportando && r.objetivo == null) {
-                List<int[]> avisos = desastre.fuga.metasAviso();
-                // La ocupación puede cambiar dentro del tick. Un aviso alcanzable
-                // sigue pendiente aunque el destinatario esté en una casilla llena.
-                if (!avisos.isEmpty() && dijkstra.buscar(mapa, grafo, r.f, r.c, avisos, null,
-                        (a,b) -> false, true, pasoEspecial(r), ambienteRuta(r)).ruta != null) {
-                    metas = avisos;
-                    enAviso.add(r);
-                }
-            }
-        }
+        if (metas == null) metas = mapa.salidas(pasoEspecial(p));
         // Una ruta aún válida que alcanza la cota inferior sigue siendo óptima, incluso si cambia el humo.
         if (alertaIndividual() && p.objetivo == null && !p.ruta.isEmpty() && rutaEquivalente(p, metas,
                 evacua.rutas.Heuristica.aTiempo(mapa, p.f, p.c, metas, grafo.factorTiempo))) return;
@@ -284,25 +273,69 @@ public class MotorSimulacion {
         return false;
     }
 
+    private List<int[]> asignarTrabajo(PersonalRescate r) {
+        if (r.retirado || r.transportando) {
+            r.objetivo = null;
+            if (r instanceof Bombero) ((Bombero)r).foco = -1;
+            return null;
+        }
+        if (fuga() && desastre.fuga.encargado(r)) {
+            r.objetivo = null;
+            return desastre.fuga.fuente();
+        }
+        if (incendio() && r instanceof Bombero) {
+            if (conFoco(r)) return brigada.posiciones(((Bombero)r).foco);
+            // La brigada ya reservó las víctimas de mayor prioridad.
+            if (r.objetivo != null && r.objetivo.activa() && !r.objetivo.asistida) return null;
+        }
+        r.objetivo = r.elegirObjetivo(mapa.personas, (apoyo, q) -> rescateAlcanzable(apoyo, q, false), fuga(), this::ocupadoEnIntervencion);
+        if (r.objetivo == null)
+            r.objetivo = r.elegirObjetivo(mapa.personas, this::rescateAlcanzable, fuga(), this::ocupadoEnIntervencion);
+        if (r.objetivo != null) return null;
+        List<int[]> trabajo;
+        if (fuga()) trabajo = desastre.fuga.metasAviso();
+        else if (params.desastre == TipoDesastre.TERREMOTO) trabajo = posicionesParaDespeje();
+        else return null;
+        return !trabajo.isEmpty() && rutaDeMision(r, trabajo).ruta != null ? trabajo : null;
+    }
+
+    private boolean ocupadoEnIntervencion(PersonalRescate r) {
+        return r.transportando || conFoco(r) || fuga() && desastre.fuga.encargado(r);
+    }
+
+    // Al asignar se prefiere la ruta disponible. Un cupo ocupado solo impide moverse
+    // este tick. La reserva sigue siendo válida si existe una ruta física.
+    ResultadoRuta rutaDeMision(PersonalRescate r, List<int[]> metas) {
+        ResultadoRuta actual = evaluarRuta(r, metas, params.astar);
+        if (actual.ruta != null) return actual;
+        return rutaFisica(r, r.f, r.c, metas, 1);
+    }
+
+    private ResultadoRuta rutaFisica(PersonalRescate r, int f, int c, List<int[]> metas, int portadores) {
+        double plazas = portadores * TipoPersona.RESCATE.ocupacion();
+        return (params.astar ? estrella : dijkstra).buscar(mapa, grafo, f, c, metas,
+                id -> ocupacionFallecidos[id] + plazas > mapa.n[id / mapa.cols][id % mapa.cols].capacidadEfectiva(params.capacidad, pasoEspecial(r)),
+                (a,b) -> grafo.arista(a,b).capacidad < portadores, true, pasoEspecial(r), ambienteRuta(r));
+    }
+
     boolean rescateAlcanzable(PersonalRescate r, Persona paciente) {
-        if (fuga() && (desastre.fuga.encargado(r) || r.confundida())) return false;
+        return rescateAlcanzable(r, paciente, true);
+    }
+
+    private boolean rescateAlcanzable(PersonalRescate r, Persona paciente, boolean esperarCupo) {
+        if (fuga() && r.confundida()) return false;
         if (alertaIndividual() && !r.alertada) return false;
         if (evitaFuego(r) && mapa.n[paciente.f][paciente.c].fuegoActivo) return false;
-        if (incendio() && !(r instanceof Bombero)) {
-            for (Persona otro : mapa.personas) {
-                if (otro instanceof Bombero && otro.activa() && otro.objetivo == paciente)
-                    return false;
-            }
-        }
         if (!mapa.caminable(paciente.f, paciente.c, pasoEspecial(r))) return false;
-        AlgoritmoRuta algoritmo = params.astar ? estrella : dijkstra;
-        ResultadoRuta ida = algoritmo.buscar(mapa, grafo, r.f, r.c, metasRescate(r, paciente),
-                id -> sinEspacio(r, id), (a,b) -> false, true, pasoEspecial(r), ambienteRuta(r));
-        if (ida.ruta == null) return false;
         int portadores = paciente.tipo == TipoPersona.MOVILIDAD ? 2 : 1;
+        Nodo recogida = mapa.n[paciente.f][paciente.c];
+        if (ocupacionFallecidos[paciente.f * mapa.cols + paciente.c] + portadores * TipoPersona.RESCATE.ocupacion()
+                > recogida.capacidadEfectiva(params.capacidad, pasoEspecial(r))) return false;
+        List<int[]> metas = metasRescate(r, paciente);
+        ResultadoRuta ida = esperarCupo ? rutaFisica(r, r.f, r.c, metas, 1) : evaluarRuta(r, metas, params.astar);
+        if (ida.ruta == null) return false;
         // Comprueba que el equipo formado pueda salir por enlaces de capacidad suficiente.
-        return algoritmo.buscar(mapa, grafo, paciente.f, paciente.c, mapa.salidas(pasoEspecial(r)), null,
-                (a,b) -> grafo.arista(a,b).capacidad < portadores, true, pasoEspecial(r), ambienteRuta(r)).ruta != null;
+        return rutaFisica(r, paciente.f, paciente.c, mapa.salidas(pasoEspecial(r)), portadores).ruta != null;
     }
 
     List<int[]> metasRescate(Persona p, Persona objetivo) {
@@ -322,12 +355,29 @@ public class MotorSimulacion {
 
     private final java.util.Map<Integer, Reparacion> reparaciones = new java.util.HashMap<>();
 
+    private boolean bloqueoPorDespejar(Grafo.Arista a) {
+        Nodo n = mapa.n[a.destino / mapa.cols][a.destino % mapa.cols];
+        return !a.bloqueada() && n.bloqueado && n.tipo != TipoNodo.VACIO;
+    }
+
+    private List<int[]> posicionesParaDespeje() {
+        List<int[]> posiciones = new ArrayList<>();
+        for (int id = 0; id < grafo.total(); id++) {
+            for (Grafo.Arista a : grafo.ady[id]) {
+                if (bloqueoPorDespejar(a)) {
+                    posiciones.add(new int[]{id / mapa.cols, id % mapa.cols});
+                    break;
+                }
+            }
+        }
+        return posiciones;
+    }
+
     private boolean repararBloqueo(Persona p) {
         if (params.desastre != TipoDesastre.TERREMOTO || !(p instanceof PersonalRescate)
                 || ((PersonalRescate)p).retirado || p.objetivo != null || equipos.containsKey(p) || p.salud == EstadoSalud.INCAPACITADO) return false;
         for (Grafo.Arista a : grafo.ady[p.f * mapa.cols + p.c]) {
-            Nodo n = mapa.n[a.destino / mapa.cols][a.destino % mapa.cols];
-            if (a.bloqueada() || !n.bloqueado || n.tipo == TipoNodo.VACIO) continue;
+            if (!bloqueoPorDespejar(a)) continue;
             Reparacion trabajo = reparaciones.computeIfAbsent(a.destino, id -> new Reparacion());
             if (trabajo.trabajadoEn(tick)) continue;
             if (!trabajo.avanzar(tick)) return true;
@@ -493,7 +543,7 @@ public class MotorSimulacion {
                 p.aumentarEstres(ambiental);
                 continue;
             }
-            if (!enMision(p) && p.objetivo == null && (p.salud != EstadoSalud.INCAPACITADO || p.asistida || p.ayudaFamiliar)
+            if (!tienePendiente(p) && (p.salud != EstadoSalud.INCAPACITADO || p.asistida || p.ayudaFamiliar)
                     && mapa.caminable(p.f, p.c, pasoEspecial(p)) && mapa.n[p.f][p.c].tipo == TipoNodo.SALIDA) {
                 evacuar(p, ambiental);
                 continue;
@@ -563,7 +613,7 @@ public class MotorSimulacion {
                 p.ruta.remove(0);
                 if (equipo == null) registrarMovimiento(p, sig[0], sig[1]);
                 else for (Persona integrante : equipo.integrantes) registrarMovimiento(integrante, sig[0], sig[1]);
-                if (ns.tipo == TipoNodo.SALIDA && p.objetivo == null && !enMision(p)) {
+                if (ns.tipo == TipoNodo.SALIDA && !tienePendiente(p)) {
                     evacuar(p, ambiental);
                     break;
                 } else {
@@ -619,7 +669,8 @@ public class MotorSimulacion {
 
     private boolean registrarEspera(Persona p) {
         // Distingue un cuello de botella temporal de una zona aislada por bloqueos.
-        List<int[]> metas = p.objetivo == null ? mapa.salidas(pasoEspecial(p)) : metasRescate(p, p.objetivo);
+        List<int[]> metas = destinosDeTrabajo.get(p);
+        if (metas == null) metas = p.objetivo == null ? mapa.salidas(pasoEspecial(p)) : metasRescate(p, p.objetivo);
         ResultadoRuta libre = (params.astar ? estrella : dijkstra).buscar(mapa, grafo, p.f, p.c, metas, null, (a,b) -> false, p.tipo == TipoPersona.RESCATE, pasoEspecial(p), ambienteRuta(p));
         exploradosTotal += libre.explorados;
         if (libre.ruta == null) return false;
@@ -652,7 +703,9 @@ public class MotorSimulacion {
             registrarSalida(equipo.paciente);
             for (PersonalRescate r : equipo.portadores) {
                 asignarRuta(r);
-                if (r.objetivo == null && !enMision(r) && !(fuga() && !r.retirado) && !(r instanceof Bombero && !r.retirado)) {
+                // Los especialistas recién liberados entran en el reparto del próximo tick.
+                if (!r.retirado && (incendio() && r instanceof Bombero || fuga() && r instanceof Hazmat)) continue;
+                if (!tienePendiente(r)) {
                     mapa.n[r.f][r.c].ocupacion -= r.tipo.ocupacion();
                     registrarSalida(r);
                 }

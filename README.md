@@ -74,7 +74,7 @@ Los valores numéricos son **configurables**; los de abajo son valores por defec
 | RN-14 | Exportación individual | Al terminar se genera un archivo por persona con su línea de tiempo, haya evacuado o vencido el tiempo. |
 | RN-15 | Importación de planos | Validar TXT, JSON y XML antes de reemplazar el edificio. |
 | RN-16 | Búsqueda con A\* | La heurística se convierte a tiempo de recorrido para **no sobreestimar** el costo real (ruta óptima). Mismas exclusiones que RN-04 y RN-05. |
-| RN-17 | Personal de rescate | Va primero a nodos con niños o movilidad reducida y solo después a una salida, salvo que su ruta se bloquee o se agote el tiempo. |
+| RN-17 | Personal de rescate | Completa los rescates y las intervenciones alcanzables que le corresponden antes de finalizar el servicio. Una congestión temporal mantiene la tarea pendiente. Al alcanzar su límite de estrés, termina el traslado en curso y se retira. |
 | RN-18 | Eventos aleatorios | En cada paso puede ocurrir un evento (p. ej. colapso de pasillo) con probabilidad configurable; el elemento pasa a Bloqueado y se aplica RN-07. Una **semilla configurable** permite repetir la secuencia. |
 | RN-19 | Mapa de calor | Se acumula ocupación/congestión por nodo; al finalizar, Swing muestra el mapa de calor. |
 | RN-20 | Tipos de desastre | La emergencia comienza en el tick 0 y reutiliza la semilla del motor para las decisiones aleatorias. |
@@ -464,7 +464,7 @@ Limitaciones conocidas:
 
    **Verificación.** `java -cp out evacua.simulacion.PruebasFugaGas` ejecuta las pruebas del balance, puertas, cuatro perfiles, alertas, rutas, composición de refuerzos, rescate, reparación y reemplazos. Los valores de saturación, exposición y estrés son parámetros ficticios de Evacua. NINGUNO conserva sus eventos aleatorios habituales.
 
-**Permanencia del personal de rescate.** Antes de salir y después de cada entrega, el rescatista revisa los objetivos pendientes en orden de prioridad y cercanía. Si un candidato es inaccesible, prueba el siguiente. Para movilidad reducida comprueba que otro portador disponible también pueda llegar y que los enlaces hacia una salida admitan al equipo. El cupo de cruce consumido durante el tick se renueva en el siguiente. Un rescatista que llega a 100 de estrés completa su carga en curso y se retira.
+**Permanencia del personal de rescate (RN-17).** Al comenzar el turno, al cruzar una salida y después de entregar a un paciente, el motor comprueba si al rescatista le queda trabajo. Un bombero atiende las prioridades de la brigada y también puede rescatar niños y personas con movilidad reducida. Un HAZMAT puede reparar la fuente de gas, dar avisos y transportar pacientes. En un terremoto el personal libre se acerca a los bloqueos alcanzables para despejarlos. El motor mantiene las reservas individuales y reevalúa los cupos de paso en cada tick. Para un traslado entre dos portadores, uno puede esperar mientras el otro completa una intervención. Los objetivos aislados o que requieren un segundo portador sin acceso no impiden el fin del servicio. Al alcanzar su límite individual de estrés, cada portador entrega al paciente que ya lleva y se retira. El reporte cuenta como evacuados únicamente a los residentes.
 
 **Personal de rescate.** Cada incremento de estrés se multiplica por 0,30. Al alcanzar 100, el rescatista termina la carga en curso y se retira definitivamente en esa simulación. Sus rutas omiten el multiplicador por peligro del nodo. Mantienen el costo por daño, el tiempo del enlace y las restricciones de tránsito.
 
@@ -521,6 +521,7 @@ java -cp out evacua.PruebasPisos
 java -cp out evacua.PruebasCongestion
 java -cp out evacua.PruebasEmergencia
 java -cp out evacua.PruebasCarga
+java -cp out evacua.simulacion.PruebasPendientesRescate
 java -cp out evacua.PruebasEstres
 java -cp out evacua.PruebasFamiliares
 java -cp out evacua.PruebasDepartamentos

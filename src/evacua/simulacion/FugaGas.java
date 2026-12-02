@@ -162,7 +162,7 @@ public final class FugaGas {
             if (!(p instanceof Hazmat) || !p.activa() || p.asistida) continue;
             Hazmat h = (Hazmat)p;
             if (h.retirado || h.transportando || h.salud == EstadoSalud.INCAPACITADO) continue;
-            ResultadoRuta r = m.evaluarRuta(h, fuente(), m.params.astar);
+            ResultadoRuta r = m.rutaDeMision(h, fuente());
             if (r.ruta == null) continue;
             if (h == anterior) { encargado = h; break; }
             if (r.costo < mejor) { mejor = r.costo; encargado = h; }

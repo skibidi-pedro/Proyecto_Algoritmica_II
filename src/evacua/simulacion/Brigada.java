@@ -23,7 +23,7 @@ final class Brigada {
                 Bombero b = (Bombero)p;
                 b.foco = -1;
                 b.objetivo = null;
-                if (b.activa() && !b.retirado && !b.transportando && !b.asistida) libres.add(b);
+                if (b.activa() && !b.retirado && !b.transportando && !b.asistida && b.salud != EstadoSalud.INCAPACITADO) libres.add(b);
             } else if (p instanceof PersonalRescate && p.activa() && p.objetivo != null) reservadas.add(p.objetivo);
         }
         for (int prioridad = 1; prioridad <= 4; prioridad++) {
@@ -43,7 +43,7 @@ final class Brigada {
             if (reservadas.contains(q) || b.prioridad(q, m.mapa.n[q.f][q.c]) != prioridad) continue;
             if (q instanceof PersonalRescate && ((PersonalRescate)q).transportando) continue;
             if (!m.rescateAlcanzable(b, q)) continue;
-            ResultadoRuta ida = m.evaluarRuta(b, m.metasRescate(b, q), m.params.astar);
+            ResultadoRuta ida = m.rutaDeMision(b, m.metasRescate(b, q));
             if (ida.ruta == null || ida.costo >= costo) continue;
             Bombero segundo = null;
             if (q.tipo == TipoPersona.MOVILIDAD) {
@@ -87,7 +87,7 @@ final class Brigada {
             }
         }
         if (metas.isEmpty()) return;
-        ResultadoRuta ruta = m.evaluarRuta(b, metas, m.params.astar);
+        ResultadoRuta ruta = m.rutaDeMision(b, metas);
         if (ruta.ruta == null) return;
         int[] fin = ruta.ruta.isEmpty() ? new int[]{b.f, b.c} : ruta.ruta.get(ruta.ruta.size() - 1);
         b.foco = focoPorPosicion.get(fin[0] * m.mapa.cols + fin[1]);
