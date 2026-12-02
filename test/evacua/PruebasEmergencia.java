@@ -204,6 +204,19 @@ public class PruebasEmergencia {
         }
     }
 
+    static void reparacionPorEscenario() {
+        for (TipoDesastre tipo : new TipoDesastre[]{TipoDesastre.NINGUNO, TipoDesastre.TERREMOTO}) {
+            MotorSimulacion m = iniciar("HPPS\n#PERSONAS\n0 0 RESCATE SANO\n0 2 NINO INCAPACITADO", tipo);
+            m.mapa.bloquear(0, 1, true);
+            m.mapa.personas.get(0).confusion = 0;
+            pasoTranquilo(m);
+            exigir(m.mapa.n[0][1].bloqueado, "Se requieren dos ticks de reparación");
+            pasoTranquilo(m);
+            exigir(m.mapa.n[0][1].bloqueado == (tipo == TipoDesastre.NINGUNO),
+                    "Solo el rescatista en terremoto repara el nodo");
+        }
+    }
+
     static void relevoTerremoto() {
         MotorSimulacion m = iniciar("SH.H\n#PERSONAS\n0 0 RESCATE SANO\n0 3 ADULTO INCAPACITADO", TipoDesastre.TERREMOTO);
         Persona inicial = m.mapa.personas.get(0);
@@ -245,6 +258,7 @@ public class PruebasEmergencia {
         confusionYDerrumbe();
         refugiosYRescate();
         refuerzos();
+        reparacionPorEscenario();
         relevoTerremoto();
         configuracion();
         mortalidad();

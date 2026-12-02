@@ -142,6 +142,21 @@ public class Edificio {
             if ((k.origen == a && k.destino == b) || (k.origen == b && k.destino == a)) k.bloqueada = valor;
     }
 
+    public void restaurarEscenario(Edificio original) {
+        if (original.pisos != pisos || original.filasPorPiso != filasPorPiso || original.cols != cols)
+            throw new IllegalArgumentException("El escenario inicial debe tener las mismas dimensiones.");
+        Edificio limpio = original.copia();
+        System.arraycopy(limpio.n, 0, n, 0, filas);
+        idANodo.clear();
+        idANodo.putAll(limpio.idANodo);
+        conexiones.clear();
+        conexiones.addAll(limpio.conexiones);
+        conexionesExplicitas = limpio.conexionesExplicitas;
+        personas.clear();
+        personas.addAll(limpio.personas);
+        sigId = limpio.sigId;
+    }
+
     public Edificio copia() {
         return copiaConPisos(pisos);
     }
@@ -168,7 +183,8 @@ public class Edificio {
             e.conexiones.add(nk);
         }
         Departamentos.detectar(e);
-        for (Persona p : personas) e.agregar(p.tipo, p.salud, p.f, p.c).departamentoInicial = p.departamentoInicial;
+        for (Persona p : personas) e.personas.add(p.copiaParaEscenario());
+        e.sigId = sigId;
         return e;
     }
 }

@@ -55,6 +55,16 @@ public abstract class Persona {
         }
     }
 
+    public Persona copiaParaEscenario() {
+        Persona copia;
+        if (this instanceof Bombero) copia = new Bombero(id, f, c, (int) limiteEstres());
+        else if (this instanceof Hazmat) copia = new Hazmat(id, f, c, (int) limiteEstres());
+        else if (this instanceof PersonalRescate) copia = new PersonalRescate(id, salud, f, c, (int) limiteEstres());
+        else copia = crear(id, tipo, salud, f, c);
+        copia.departamentoInicial = departamentoInicial;
+        return copia;
+    }
+
     public Persona elegirObjetivo(List<Persona> todas) {
         return null;
     }

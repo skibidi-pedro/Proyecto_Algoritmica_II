@@ -29,6 +29,7 @@ public class MotorSimulacion {
     public final java.util.function.Consumer<String> log;
     public Grafo grafo;
     private Desastre desastre;
+    private Edificio escenarioInicial;
     // Una intervención sobre el entorno tiene un único responsable por nodo.
     final java.util.Map<Integer,PersonalRescate> intervenciones = new java.util.HashMap<>();
     private final Brigada brigada = new Brigada(this);
@@ -93,12 +94,16 @@ public class MotorSimulacion {
     }
 
     public void iniciar() {
+        Edificio inicial = escenarioInicial;
+        if (inicial == null) inicial = mapa.copia();
+        else mapa.restaurarEscenario(inicial);
         reparaciones.clear();
         intervenciones.clear();
         equipos.clear();
         grafo = Grafo.desde(mapa);
         rnd.setSeed(params.semilla);
         desastre = new Desastre(this);
+        escenarioInicial = inicial;
         tick = 0;
         terminado = false;
         enAviso.clear();
@@ -443,8 +448,12 @@ public class MotorSimulacion {
         p.bitacora.registrar(tick, f, c, ControlCapacidad.estado(n, params.capacidad));
     }
 
+    public boolean finalizado() {
+        return terminado || !resultadoEscenario().isEmpty();
+    }
+
     public boolean paso() {
-        if (terminado) return false;
+        if (finalizado()) return false;
         tick++;
         cruces.clear();
         actualizarOcupacion();
