@@ -96,9 +96,16 @@ final class JsonMini {
                         sb.append((char) Integer.parseInt(s.substring(i, i + 4), 16));
                         i += 4;
                         break;
-                    default: sb.append(e);
+                    case 'r': sb.append('\r'); break;
+                    case 'f': sb.append('\f'); break;
+                    case 'b': sb.append('\b'); break;
+                    case '"': case '/': case '\\': sb.append(e); break;
+                    default: throw error("escape desconocido");
                 }
-            } else sb.append(c);
+            } else {
+                if (c < 0x20) throw error("caracter de control sin escape");
+                sb.append(c);
+            }
         }
         if (i >= s.length()) throw error("cadena sin cerrar");
         i++;
@@ -109,8 +116,11 @@ final class JsonMini {
         int ini = i;
         while (i < s.length() && "+-0123456789.eE".indexOf(s.charAt(i)) >= 0) i++;
         if (ini == i) throw error("valor no reconocido '" + s.charAt(i) + "'");
+        String token = s.substring(ini, i);
+        if (!token.matches("-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-]?[0-9]+)?"))
+            throw error("numero invalido '" + token + "'");
         try {
-            return Double.valueOf(s.substring(ini, i));
+            return Double.valueOf(token);
         } catch (NumberFormatException ex) {
             throw error("numero invalido '" + s.substring(ini, i) + "'");
         }

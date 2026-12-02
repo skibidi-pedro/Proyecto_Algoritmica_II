@@ -13,9 +13,16 @@ final class EscritorPlano {
 
     private String valor(Object v) {
         String s = v instanceof Enum<?> ? ((Enum<?>) v).name() : v.toString();
-        if (xml) return "\"" + s.replace("&", "&amp;").replace("<", "&lt;").replace("\"", "&quot;") + "\"";
+        if (xml) return "\"" + s.replace("&", "&amp;").replace("<", "&lt;").replace("\"", "&quot;")
+                .replace("\t", "&#9;").replace("\n", "&#10;").replace("\r", "&#13;") + "\"";
         if (v instanceof Number || v instanceof Boolean) return s;
-        return "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\t", "\\t").replace("\r", "\\r") + "\"";
+        StringBuilder texto = new StringBuilder("\"");
+        for (char c : s.toCharArray()) {
+            if (c == '"' || c == '\\') texto.append('\\').append(c);
+            else if (c < 0x20) texto.append(String.format("\\u%04x", (int)c));
+            else texto.append(c);
+        }
+        return texto.append('"').toString();
     }
 
     private String campos(Object... pares) {
