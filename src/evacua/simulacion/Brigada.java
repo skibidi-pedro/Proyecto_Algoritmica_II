@@ -28,9 +28,11 @@ final class Brigada {
         for (int prioridad = 1; prioridad <= 4; prioridad++) {
             for (Bombero b : libres) {
                 if (asignados.contains(b)) continue;
-                if (prioridad == 3) asignarFoco(b);
-                else asignarPaciente(b, libres, prioridad);
+                asignarPaciente(b, libres, prioridad);
             }
+        }
+        for (Bombero b : libres) {
+            if (!asignados.contains(b)) asignarFoco(b);
         }
     }
 

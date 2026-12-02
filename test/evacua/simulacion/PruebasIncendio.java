@@ -255,11 +255,17 @@ public class PruebasIncendio {
         verificar(b.objetivo == humo, "prioridad 2 y liberación tras muerte");
         m.mapa.n[0][2].humo = 0;
         brigada.planificar();
-        verificar(b.objetivo == null && b.foco == 0, "prioridad 3");
-        m.emergencia().incendio.apagar(0, true);
-        brigada.planificar();
-        verificar(b.objetivo == herido && b.foco == -1, "prioridad 4");
+        verificar(b.objetivo == herido && b.foco == -1, "rescata al herido antes de apagar el foco");
         herido.evacuada = true;
+        brigada.planificar();
+        verificar(b.objetivo == null && b.foco == 0, "atiende el foco cuando no quedan rescates");
+        Persona menor = m.mapa.agregar(TipoPersona.NINO, EstadoSalud.SANO, 0, 3);
+        brigada.planificar();
+        verificar(b.objetivo == menor && b.foco == -1, "deja el foco para rescatar a un menor");
+        menor.evacuada = true;
+        brigada.planificar();
+        verificar(b.foco == 0, "retoma la extincion al completar el rescate");
+        m.emergencia().incendio.apagar(0, true);
         brigada.planificar();
         verificar(b.objetivo == null && b.foco == -1, "liberación tras evacuación");
     }

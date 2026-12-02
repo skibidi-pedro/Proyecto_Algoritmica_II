@@ -12,6 +12,7 @@ public final class Bombero extends PersonalRescate {
         if (p == this || p instanceof Bombero || !p.activa() || p.asistida) return 5;
         if (n.fuegoActivo) return 1;
         if (n.humo >= 95) return 2;
-        return p.salud == EstadoSalud.HERIDO || p.salud == EstadoSalud.INCAPACITADO ? 4 : 5;
+        if (p.salud == EstadoSalud.HERIDO || p.salud == EstadoSalud.INCAPACITADO) return 3;
+        return p.tipo == TipoPersona.NINO || p.tipo == TipoPersona.MOVILIDAD ? 4 : 5;
     }
 }

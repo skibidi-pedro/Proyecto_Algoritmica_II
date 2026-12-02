@@ -45,16 +45,13 @@ public class PruebasPendientesRescate {
                 "La salida cuenta una sola vez a cada residente");
     }
 
-    static void bomberoTrasExtincion(boolean astar) {
+    static void bomberoRescataAntesDeExtinguir(boolean astar) {
         Bombero b = new Bombero(20, 0, 0, 100);
         MotorSimulacion m = iniciar("SPPPH\n#PERSONAS\n0 4 NINO SANO", TipoDesastre.INCENDIO, 0, astar, b);
         Persona nino = m.mapa.personas.get(0);
         m.paso();
-        exigir(b.activa() && m.mapa.n[0][0].extincion == 1, "Trabaja en el foco situado en la salida");
-        m.paso();
-        exigir(m.mapa.n[0][0].protegido, "Completa los dos ticks de extinción");
-        m.paso();
-        exigir(b.activa() && (b.objetivo == nino || b.transportando), "El bombero hereda el rescate tras apagar el foco");
+        exigir(b.activa() && b.objetivo == nino && b.foco < 0 && m.mapa.n[0][0].extincion == 0,
+                "Sale a rescatar al menor aunque ya este junto al foco");
         terminar(m);
         exigir(nino.evacuada && nino.asistida && b.tEvac >= nino.tEvac, "Entrega al niño antes de salir");
     }
@@ -128,7 +125,7 @@ public class PruebasPendientesRescate {
     public static void main(String[] args) {
         for (boolean astar : new boolean[]{false, true}) {
             rescateTrasCongestion(astar);
-            bomberoTrasExtincion(astar);
+            bomberoRescataAntesDeExtinguir(astar);
             hazmatTrasCongestion(astar);
             bomberoConAccesoLleno(astar);
             accesoPermanentementeLleno(astar);
