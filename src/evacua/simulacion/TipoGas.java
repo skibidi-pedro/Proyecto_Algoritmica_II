@@ -1,6 +1,5 @@
 package evacua.simulacion;
 
-/** Perfiles ficticios del simulador; las columnas corresponden a >10, ≥50, ≥75 y ≥95. */
 public enum TipoGas {
     MONOXIDO_CARBONO("Monóxido de carbono (CO)", 4, new int[]{8,5,3,2}, new int[]{0,7,5,3}, new int[]{0,0,10,6},12, .90,.80,.70),
     GAS_NATURAL("Gas natural odorizado (CH₄)", 3, new int[]{1,1,1,1}, new int[4], new int[]{0,0,14,10},20, .95,.90,.85),

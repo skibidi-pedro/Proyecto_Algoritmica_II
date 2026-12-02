@@ -33,7 +33,7 @@ public class PruebasEmergencia {
                 exigir(tipo.requiereOrigen() == (origen >= 0), "Origen según tipo");
                 int llegada = tipo == TipoDesastre.TERREMOTO ? new int[]{12,14,15}[nivel.ordinal()] : -1;
                 exigir(m.emergencia().tickLlegada() == llegada, "Activación inicial");
-                if (tipo.requiereOrigen()) continue; // Cada escenario prueba sus detectores y refuerzos.
+                if (tipo.requiereOrigen()) continue;
                 m.mapa.n[0][0].peligroso = true;
                 m.paso();
                 exigir(m.emergencia().tickLlegada() == llegada, "Estrés ambiental independiente");
@@ -109,9 +109,8 @@ public class PruebasEmergencia {
         exigir(BuscadorRutas.buscar(e, 0, 0, e.salidas(), true).costo == 3, "RN-16: coste por peligro");
     }
 
-    // Fuerza un tick sin alteraciones para aislar pruebas de movimiento y capacidad.
     static void pasoTranquilo(MotorSimulacion m) {
-        m.rnd.setSeed(0); // Los primeros seis sorteos superan el 22 %.
+        m.rnd.setSeed(0);
         m.paso();
     }
 
@@ -121,7 +120,6 @@ public class PruebasEmergencia {
             double derrumbe = new double[]{0.5, 1.5, 3}[i];
             double dano = new int[]{4, 8, 12}[i], peligro = new int[]{2, 4, 7}[i];
             int estres = new int[]{3, 5, 8}[i];
-            // El observador está aislado del conjunto de nodos para medir solo estrés sísmico.
             String plano = "H." + "P".repeat(80) + "S" + "\n#PERSONAS\n0 0 ADULTO INCAPACITADO";
             MotorSimulacion m = iniciar(plano, TipoDesastre.TERREMOTO);
             m.params.nivel = nivel;

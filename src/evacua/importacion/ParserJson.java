@@ -3,12 +3,6 @@ package evacua.importacion;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Lee un plano .json:
- * {"nodos":[{"id":"A","tipo":"HABITACION","piso":1,"x":1,"y":2,"bloqueado":false}],
- *  "conexiones":[{"origen":"A","destino":"B","tiempo":2,"capacidad":3}],
- *  "personas":[{"nodo":"A","tipo":"ADULTO","salud":"SANO"}]}
- */
 public final class ParserJson {
     private ParserJson() {
     }

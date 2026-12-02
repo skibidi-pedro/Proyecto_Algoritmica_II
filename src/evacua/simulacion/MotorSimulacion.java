@@ -30,7 +30,6 @@ public class MotorSimulacion {
     public Grafo grafo;
     private Desastre desastre;
     private Edificio escenarioInicial;
-    // Una intervención sobre el entorno tiene un único responsable por nodo.
     final java.util.Map<Integer,PersonalRescate> intervenciones = new java.util.HashMap<>();
     private final Brigada brigada = new Brigada(this);
     public String resultadoIncendio = "";
@@ -174,7 +173,6 @@ public class MotorSimulacion {
             p.objetivo = p.elegirObjetivo(mapa.personas);
         }
         if (metas == null) metas = mapa.salidas(pasoEspecial(p));
-        // Una ruta aún válida que alcanza la cota inferior sigue siendo óptima, incluso si cambia el humo.
         if (alertaIndividual() && p.objetivo == null && !p.ruta.isEmpty() && rutaEquivalente(p, metas,
                 evacua.rutas.Heuristica.aTiempo(mapa, p.f, p.c, metas, grafo.factorTiempo))) return;
         ResultadoRuta r = null;
@@ -190,7 +188,6 @@ public class MotorSimulacion {
                 }
                 p.objetivo = null;
             } else {
-                // Un enlace utilizado en este tick vuelve a tener cupo en el siguiente.
                 p.ruta.clear();
                 return;
             }
@@ -285,7 +282,6 @@ public class MotorSimulacion {
         }
         if (incendio() && r instanceof Bombero) {
             if (conFoco(r)) return brigada.posiciones(((Bombero)r).foco);
-            // La brigada ya reservó las víctimas de mayor prioridad.
             if (r.objetivo != null && r.objetivo.activa() && !r.objetivo.asistida) return null;
         }
         r.objetivo = r.elegirObjetivo(mapa.personas, (apoyo, q) -> rescateAlcanzable(apoyo, q, false), fuga(), this::ocupadoEnIntervencion);
@@ -303,8 +299,6 @@ public class MotorSimulacion {
         return r.transportando || conFoco(r) || fuga() && desastre.fuga.encargado(r);
     }
 
-    // Al asignar se prefiere la ruta disponible. Un cupo ocupado solo impide moverse
-    // este tick. La reserva sigue siendo válida si existe una ruta física.
     ResultadoRuta rutaDeMision(PersonalRescate r, List<int[]> metas) {
         ResultadoRuta actual = evaluarRuta(r, metas, params.astar);
         if (actual.ruta != null) return actual;
@@ -334,7 +328,6 @@ public class MotorSimulacion {
         List<int[]> metas = metasRescate(r, paciente);
         ResultadoRuta ida = esperarCupo ? rutaFisica(r, r.f, r.c, metas, 1) : evaluarRuta(r, metas, params.astar);
         if (ida.ruta == null) return false;
-        // Comprueba que el equipo formado pueda salir por enlaces de capacidad suficiente.
         return rutaFisica(r, paciente.f, paciente.c, mapa.salidas(pasoEspecial(r)), portadores).ruta != null;
     }
 
@@ -342,7 +335,6 @@ public class MotorSimulacion {
         int destino = objetivo.f * mapa.cols + objetivo.c;
         List<int[]> metas = new ArrayList<>();
         metas.add(new int[]{objetivo.f, objetivo.c});
-        // Con un paciente en la última plaza, la asistencia se presta desde el nodo contiguo.
         if (sinEspacio(p, destino) && mapa.caminable(objetivo.f, objetivo.c, pasoEspecial(p)))
             for (Grafo.Arista a : grafo.ady[destino])
                 if (!a.bloqueada()) metas.add(new int[]{a.destino / mapa.cols, a.destino % mapa.cols});
@@ -399,7 +391,6 @@ public class MotorSimulacion {
     }
 
     private void registrarBloqueos(Persona p) {
-        // La ruta aún es la anterior. Al recalcular se descartan los nodos bloqueados.
         for (int[] q : p.ruta) {
             if (!mapa.caminable(q[0], q[1], pasoEspecial(p))) {
                 p.historial.bloqueosSufridos++;
@@ -650,7 +641,6 @@ public class MotorSimulacion {
             }
             return true;
         }
-        // Respeta el límite, dando turno de ingreso a los refuerzos que un civil aún espera.
         boolean esperarIngreso = false;
         if ((todas || tick >= params.limite) && desastre.refuerzosPendientes() > 0) {
             if (tick < desastre.tickLlegada() || desastre.reemplazoEnCamino(tick)) esperarIngreso = true;
@@ -668,7 +658,6 @@ public class MotorSimulacion {
     }
 
     private boolean registrarEspera(Persona p) {
-        // Distingue un cuello de botella temporal de una zona aislada por bloqueos.
         List<int[]> metas = destinosDeTrabajo.get(p);
         if (metas == null) metas = p.objetivo == null ? mapa.salidas(pasoEspecial(p)) : metasRescate(p, p.objetivo);
         ResultadoRuta libre = (params.astar ? estrella : dijkstra).buscar(mapa, grafo, p.f, p.c, metas, null, (a,b) -> false, p.tipo == TipoPersona.RESCATE, pasoEspecial(p), ambienteRuta(p));
@@ -703,7 +692,6 @@ public class MotorSimulacion {
             registrarSalida(equipo.paciente);
             for (PersonalRescate r : equipo.portadores) {
                 asignarRuta(r);
-                // Los especialistas recién liberados entran en el reparto del próximo tick.
                 if (!r.retirado && (incendio() && r instanceof Bombero || fuga() && r instanceof Hazmat)) continue;
                 if (!tienePendiente(r)) {
                     mapa.n[r.f][r.c].ocupacion -= r.tipo.ocupacion();

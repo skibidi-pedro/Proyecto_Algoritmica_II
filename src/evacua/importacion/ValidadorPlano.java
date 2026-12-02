@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** Valida un plano antes de construir el grafo (RN-15). Devuelve TODOS los errores encontrados. */
 public final class ValidadorPlano {
     private ValidadorPlano() {
     }

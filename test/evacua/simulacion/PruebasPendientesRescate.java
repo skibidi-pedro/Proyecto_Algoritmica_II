@@ -34,7 +34,6 @@ public class PruebasPendientesRescate {
     }
 
     static void rescateTrasCongestion(boolean astar) {
-        // El rescatista toma su turno antes de que el adulto libere el pasillo.
         MotorSimulacion m = iniciar("SPPH\n.S..\n#PERSONAS\n0 0 RESCATE SANO\n0 3 NINO INCAPACITADO\n0 1 ADULTO SANO",
                 TipoDesastre.NINGUNO, 0, astar);
         Persona r = m.mapa.personas.get(0);

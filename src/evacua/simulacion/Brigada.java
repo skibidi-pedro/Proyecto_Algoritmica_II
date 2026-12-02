@@ -5,7 +5,6 @@ import evacua.personas.*;
 import evacua.rutas.ResultadoRuta;
 import java.util.*;
 
-/** Las reservas duran un turno; un transporte ya iniciado conserva sus portadores. */
 final class Brigada {
     private final MotorSimulacion m;
     private final Set<Persona> reservadas = new HashSet<>();

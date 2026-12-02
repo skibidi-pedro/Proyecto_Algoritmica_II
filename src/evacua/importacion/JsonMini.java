@@ -5,7 +5,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Lector JSON minimo (objetos, arreglos, cadenas, numeros, booleanos, null). Sin dependencias. */
 final class JsonMini {
     private final String s;
     private int i;

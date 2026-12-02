@@ -10,7 +10,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Valida un {@link PlanoDatos} y construye el grafo del edificio. Si hay errores no construye nada (RN-15). */
 public final class ConstructorEdificio {
     private ConstructorEdificio() {
     }
@@ -33,7 +32,6 @@ public final class ConstructorEdificio {
         Map<String, int[]> pos = new HashMap<>();
         for (PlanoDatos.NodoDef n : d.nodos) {
             int fila = (n.piso - 1) * filasPiso + n.y;
-            // El plano ya está validado. Detectar las regiones una vez al terminar la carga.
             e.n[fila][n.x].tipo = ValidadorPlano.tipo(n.tipo);
             e.idANodo.put(n.id, fila * e.cols + n.x);
             e.n[fila][n.x].bloqueado = n.bloqueado;

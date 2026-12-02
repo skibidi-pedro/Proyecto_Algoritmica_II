@@ -3,7 +3,6 @@ package evacua.simulacion;
 import evacua.edificio.Grafo;
 import java.util.function.IntPredicate;
 
-/** Una pasada calcula demanda por extremo; la segunda aplica flujos proporcionales simultáneos. */
 final class Difusion {
     static void aplicar(Grafo grafo, double[] concentracion, IntPredicate permeable) {
         aplicar(grafo, concentracion, permeable, (desde, hacia) -> true);

@@ -74,7 +74,6 @@ public class PersonalRescate extends Persona {
                 } else if (r.objetivo == null || !r.objetivo.activa()) {
                     disponibles++;
                 } else if (r.objetivo.tipo != TipoPersona.MOVILIDAD) {
-                    // Volverá al entregar a su paciente sin necesitar otro portador.
                     apoyoEnOtraMision = true;
                 }
             }

@@ -1,6 +1,5 @@
 package evacua.personas;
 
-/** Una unidad de bomberos conserva el transporte y la resistencia base de PersonalRescate. */
 public final class Bombero extends PersonalRescate {
     public int foco = -1;
     public Bombero(int id, int f, int c, int resistencia) {

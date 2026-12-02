@@ -53,7 +53,6 @@ public class PruebasEstres {
 
     static void bloqueos() {
         MotorSimulacion m = iniciar("HPPS\n#PERSONAS\n0 0 ADULTO SANO\n0 2 ADULTO HERIDO");
-        // La segunda persona empieza en el tramo final y tiene una ruta independiente.
         m.params.capacidad = 2;
         m.recalcularTodas();
         m.mapa.bloquear(0,1,true);

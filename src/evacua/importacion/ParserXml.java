@@ -7,12 +7,6 @@ import javax.xml.parsers.DocumentBuilderFactory;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 
-/**
- * Lee un plano .xml:
- * &lt;edificio&gt;&lt;nodos&gt;&lt;nodo id="A" tipo="HABITACION" piso="1" x="1" y="2" bloqueado="false"/&gt;&lt;/nodos&gt;
- * &lt;conexiones&gt;&lt;conexion origen="A" destino="B" tiempo="2" capacidad="3"/&gt;&lt;/conexiones&gt;
- * &lt;personas&gt;&lt;persona nodo="A" tipo="ADULTO" salud="SANO"/&gt;&lt;/personas&gt;&lt;/edificio&gt;
- */
 public final class ParserXml {
     private ParserXml() {
     }

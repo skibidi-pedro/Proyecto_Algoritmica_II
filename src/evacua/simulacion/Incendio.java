@@ -4,7 +4,6 @@ import evacua.edificio.*;
 import evacua.personas.*;
 import java.util.*;
 
-/** Condiciones por tick sobre la misma topología que utilizan los agentes. */
 final class Incendio {
     private final MotorSimulacion m;
     private final int ciclo, dano, puerta, estresFuego, estresVecino, estresHumo;
@@ -107,8 +106,6 @@ final class Incendio {
                 ultimaSituacion = null;
                 return "";
             }
-            // Tras extinguirse el fuego no hay sorteos. Verificar un punto fijo del movimiento,
-            // sin confundir una velocidad fraccionaria o un futuro daño por humo con un atasco.
             StringBuilder situacion = new StringBuilder();
             for (Persona p : m.mapa.personas) if (p.activa()) {
                 if (nodos[p.f * m.mapa.cols + p.c].humo >= 95 && !(p instanceof Bombero)) return "";
@@ -125,8 +122,6 @@ final class Incendio {
             if (!inmovil) return "";
             return "Sin progreso: quedan supervivientes sin evacuación posible.";
         }
-        // Una salida en llamas siempre queda por debajo de saturación después de ventilar.
-        // Sin unidades disponibles ni posibilidad de que alguien dé el aviso, no podrá apagarse.
         if (!m.emergencia().haySolicitudes() && m.mapa.personas.stream().noneMatch(p -> p.activa() && p instanceof Bombero)) {
             for (Nodo n : nodos) if (n.tipo == TipoNodo.SALIDA && !n.bloqueado && n.fuegoActivo
                     && (m.emergencia().tickLlegada() >= 0 || !avisoPosible())) {

@@ -5,7 +5,6 @@ import evacua.personas.*;
 import evacua.rutas.ResultadoRuta;
 import java.util.*;
 
-/** Una fuente, una reserva de excedente y la topología compartida del edificio. */
 public final class FugaGas {
     private final MotorSimulacion m;
     final int origen, emision;
@@ -60,7 +59,6 @@ public final class FugaGas {
 
     private void distribuir() {
         if (pendiente <= 0 || !abierto(origen)) return;
-        // Cada capa recibe el excedente en proporción a su espacio; solo una capa llena abre la siguiente.
         List<Integer> capa = Collections.singletonList(origen);
         BitSet visitados = new BitSet(gas.length);
         visitados.set(origen);
@@ -78,8 +76,6 @@ public final class FugaGas {
             }
             pendiente -= reparto;
             if (pendiente <= 0) break;
-            // El excedente acumulado puede atravesar capas ya llenas, pero solo llena
-            // una capa nueva más allá de la fuente por tick.
             if (estreno) break;
             List<Integer> siguiente = new ArrayList<>();
             for (int id : capa) for (Grafo.Arista a : m.grafo.ady[id]) {
@@ -198,7 +194,6 @@ public final class FugaGas {
             situacionAnterior = null;
             return "";
         }
-        // Con concentraciones estacionarias, comprobar también acciones, síntomas en curso y arribos.
         StringBuilder s = new StringBuilder().append(reparacion.progreso()).append('/').append(m.emergencia().refuerzosPendientes());
         for (Persona p : m.mapa.personas) if (p.activa()) {
             s.append('|').append(p.id).append('/').append(p.f).append('/').append(p.c).append('/')

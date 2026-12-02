@@ -31,7 +31,6 @@ public class PruebasIdentificadores {
                 ParserJson.parse("{\"dato\":" + valor + "}");
                 errores.add("Se aceptó JSON inválido: " + valor);
             } catch (IllegalArgumentException esperado) {
-                // El archivo se rechaza antes de construir el edificio.
             }
         }
         if (!errores.isEmpty()) throw new AssertionError(errores);

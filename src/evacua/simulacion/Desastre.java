@@ -6,7 +6,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-/** Estado de una emergencia, desde el tick cero hasta el fin de una ejecución. */
 public class Desastre {
     private final TipoDesastre tipo;
     private final Intensidad intensidad;

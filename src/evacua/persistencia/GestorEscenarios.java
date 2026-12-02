@@ -195,7 +195,6 @@ public class GestorEscenarios {
             Persona persona = m.agregar(tp, es, f, c);
             if (conDepartamento) persona.cargarDepartamento(dep);
         }
-        // Una zona puede haber sufrido daños después de colocar a sus ocupantes.
         leerCondiciones(m, condiciones);
         return m;
     }
