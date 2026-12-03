@@ -7,12 +7,6 @@ import javax.xml.parsers.DocumentBuilderFactory;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 
-/**
- * Lee un plano .xml:
- * &lt;edificio&gt;&lt;nodos&gt;&lt;nodo id="A" tipo="HABITACION" piso="1" x="1" y="2" bloqueado="false"/&gt;&lt;/nodos&gt;
- * &lt;conexiones&gt;&lt;conexion origen="A" destino="B" tiempo="2" capacidad="3"/&gt;&lt;/conexiones&gt;
- * &lt;personas&gt;&lt;persona nodo="A" tipo="ADULTO" salud="SANO"/&gt;&lt;/personas&gt;&lt;/edificio&gt;
- */
 public final class ParserXml {
     private ParserXml() {
     }
@@ -41,6 +35,9 @@ public final class ParserXml {
             n.y = entero(attr(e, "y"));
             n.piso = attr(e, "piso") == null ? Integer.valueOf(1) : entero(attr(e, "piso"));
             n.bloqueado = "true".equalsIgnoreCase(attr(e, "bloqueado"));
+            n.danado = Boolean.parseBoolean(attr(e, "danado"));
+            n.peligroso = Boolean.parseBoolean(attr(e, "peligroso"));
+            n.reparable = Boolean.parseBoolean(attr(e, "reparable"));
             d.nodos.add(n);
         }
         NodeList cs = doc.getElementsByTagName("conexion");
@@ -56,6 +53,7 @@ public final class ParserXml {
             }
             c.capacidad = entero(attr(e, "capacidad"));
             c.bloqueada = "true".equalsIgnoreCase(attr(e, "bloqueada"));
+            if (e.hasAttribute("condicion")) c.condicion = attr(e, "condicion");
             d.conexiones.add(c);
         }
         NodeList ps = doc.getElementsByTagName("persona");
@@ -65,6 +63,7 @@ public final class ParserXml {
             p.nodo = attr(e, "nodo");
             if (attr(e, "tipo") != null) p.tipo = attr(e, "tipo");
             if (attr(e, "salud") != null) p.salud = attr(e, "salud");
+            p.departamento = attr(e, "departamento");
             d.personas.add(p);
         }
         return d;
